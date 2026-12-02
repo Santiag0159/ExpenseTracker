@@ -21,16 +21,23 @@ export default function HomeScreen() {
             <Text style={styles.description}>
                 Esta aplicación te permite llevar un registro de tus gastos y administrar tus finanzas personales de manera eficiente.
             </Text>
-            <View style={styles.resumen}>
-                <View style={styles.tarjeta}>
-                    <Text style={styles.etiqueta}>Total gastado</Text>
-                    <Text style={styles.valor}>${total.toLocaleString()}</Text>
+            {expenses.length === 0 ? (
+                <Text style={styles.emptyState}>
+                    Todavía no tenés gastos registrados. ¡Agregá el primero!
+                </Text>
+            ) : (
+                <View style={styles.resumen}>
+                    <View style={styles.tarjeta}>
+                        <Text style={styles.etiqueta}>Total gastado</Text>
+                        <Text style={styles.valor}>${total.toLocaleString()}</Text>
+                    </View>
+                    <View style={styles.tarjeta}>
+                        <Text style={styles.etiqueta}>Movimientos</Text>
+                        <Text style={styles.valor}>{expenses.length}</Text>
+                    </View>
                 </View>
-                <View style={styles.tarjeta}>
-                    <Text style={styles.etiqueta}>Movimientos</Text>
-                    <Text style={styles.valor}>{expenses.length}</Text>
-                </View>
-            </View>
+            )}
+            
         </View>
     );
 }
@@ -82,5 +89,12 @@ const styles = StyleSheet.create({
         color: '#2a514b',
         fontSize: 20,
         fontWeight: 'bold',
+    },
+    emptyState: {
+        marginTop: 28,
+        fontSize: 15,
+        color: '#2a514b',
+        textAlign: 'center',
+        fontWeight: '500',
     },
 });
