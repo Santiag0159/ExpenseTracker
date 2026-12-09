@@ -20,7 +20,7 @@ export default function NewExpenseModal({ navigation }) {
   const [categoria, setCategoria] = useState('');
   const [error, setError] = useState('');
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const trimmedTitulo = titulo.trim();
     if (!trimmedTitulo) {
       setError('El nombre del gasto no puede estar vacío.');
@@ -38,11 +38,16 @@ export default function NewExpenseModal({ navigation }) {
       return;
     }
 
-    addExpense({
-      titulo: trimmedTitulo,
-      monto: parsedMonto,
-      categoria,
-    });
+    try {
+      await addExpense({
+        titulo: trimmedTitulo,
+        monto: parsedMonto,
+        categoria,
+      });
+    } catch {
+      setError('No se pudo guardar el gasto. Revisá la conexión con Firestore.');
+      return;
+    }
 
     setTitulo('');
     setMonto('');

@@ -1,64 +1,112 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {addDoc,collection,deleteDoc,doc,getDocs,onSnapshot,serverTimestamp} from 'firebase/firestore';
 import { EXPENSES_KEY } from '../constants/storageKeys';
+import { db } from '../services/firebase';
 
 const ExpensesContext = createContext(null);
 
 export function ExpensesProvider({ children }) {
   const [expenses, setExpenses] = useState([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [syncError, setSyncError] = useState('');
 
-   useEffect(() => {
-    const loadExpenses = async () => {
+  useEffect(() => {
+    let active = true;
+    let unsubscribe;
+
+    const connectToExpenses = async () => {
       try {
-        const stored = await AsyncStorage.getItem(EXPENSES_KEY);
-        if (stored !== null) {
-          const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed)) {
-            setExpenses(parsed);
+        const expensesCollection = collection(db, 'expenses');
+        const existingExpenses = await getDocs(expensesCollection);
+
+        if (existingExpenses.empty) {
+          const stored = await AsyncStorage.getItem(EXPENSES_KEY);
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              await Promise.all(
+                parsed.map(({ id, ...expense }) =>
+                  addDoc(expensesCollection, {
+                    ...expense,
+                    createdAt: serverTimestamp(),
+                  }),
+                ),
+              );
+            }
           }
         }
+
+        if (!active) return;
+
+        unsubscribe = onSnapshot(
+          expensesCollection,
+          (snapshot) => {
+            setExpenses(
+              snapshot.docs.map((expenseDocument) => ({
+                id: expenseDocument.id,
+                ...expenseDocument.data(),
+              })),
+            );
+            setSyncError('');
+            setIsLoaded(true);
+          },
+          (error) => {
+            console.error('Error al sincronizar los gastos:', error);
+            setSyncError('No se pudieron sincronizar los gastos con Firestore.');
+            setIsLoaded(true);
+          },
+        );
       } catch (error) {
-        console.error('Error al cargar los gastos:', error);
-      } finally {
-        setIsLoaded(true);
+        console.error('Error al conectar con Firestore:', error);
+        if (active) {
+          setSyncError('No se pudieron cargar los gastos desde Firestore.');
+          setIsLoaded(true);
+        }
       }
     };
 
-    loadExpenses();
+    connectToExpenses();
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, []);
 
-    useEffect(() => {
-    if (!isLoaded) return;
-
-    const saveExpenses = async () => {
-      try {
-        await AsyncStorage.setItem(EXPENSES_KEY, JSON.stringify(expenses));
-      } catch (error) {
-        console.error('Error al guardar los gastos:', error);
-      }
-    };
-
-    saveExpenses();
-  }, [expenses, isLoaded]);
-
-  const addExpense = (expense) => {
-    const newExpense = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      ...expense,
-    };
-    setExpenses((prev) => [newExpense, ...prev]);
+  const addExpense = async (expense) => {
+    try {
+      await addDoc(collection(db, 'expenses'), {
+        ...expense,
+        createdAt: serverTimestamp(),
+      });
+    } catch (error) {
+      console.error('Error al guardar el gasto en Firestore:', error);
+      throw error;
+    }
   };
 
-  const removeExpense = (id) => {
-    setExpenses((prev) => prev.filter((expense) => expense.id !== id));
+  const removeExpense = async (id) => {
+    try {
+      await deleteDoc(doc(db, 'expenses', id));
+    } catch (error) {
+      console.error('Error al eliminar el gasto de Firestore:', error);
+      throw error;
+    }
   };
 
   const getExpenseById = (id) => expenses.find((expense) => expense.id === id);
 
   return (
     <ExpensesContext.Provider
-      value={{ expenses, isLoaded, addExpense, removeExpense, getExpenseById }}
+      value={{
+        expenses,
+        isLoaded,
+        syncError,
+        addExpense,
+        removeExpense,
+        getExpenseById,
+      }}
     >
       {children}
     </ExpensesContext.Provider>

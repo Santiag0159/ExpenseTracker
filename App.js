@@ -1,11 +1,11 @@
 import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import StackNavigator from './src/navigation/StackNavigator';
 import { ExpensesProvider, useExpenses } from './src/context/ExpensesContext';
 
 function AppContent() {
-  const { isLoaded } = useExpenses();
+  const { isLoaded, syncError } = useExpenses();
 
   if (!isLoaded) {
     return (
@@ -16,28 +16,37 @@ function AppContent() {
   }
 
   return (
-    <NavigationContainer
-      linking={{
-        config: {
-          screens: {
-            MainTabs: {
-              screens: {
-                Inicio: '',
-                MisGastos: 'expenses',
+    <View style={{ flex: 1 }}>
+      {syncError ? (
+        <View style={{ padding: 12, backgroundColor: '#fef2f2' }}>
+          <Text style={{ color: '#b91c1c', textAlign: 'center' }}>
+            {syncError}
+          </Text>
+        </View>
+      ) : null}
+      <NavigationContainer
+        linking={{
+          config: {
+            screens: {
+              MainTabs: {
+                screens: {
+                  Inicio: '',
+                  MisGastos: 'expenses',
+                },
               },
+              ExpenseDetail: 'expenses/:id',
             },
-            ExpenseDetail: 'expenses/:id',
           },
-        },
-      }}
-    >
-      <StackNavigator />
-    </NavigationContainer>
+        }}
+      >
+        <StackNavigator />
+      </NavigationContainer>
+    </View>
   );
 }
 
 export default function App() {
-    return (
+  return (
     <ExpensesProvider>
       <AppContent />
     </ExpensesProvider>

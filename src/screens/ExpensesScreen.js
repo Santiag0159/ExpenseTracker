@@ -14,7 +14,18 @@ export default function ExpensesScreen({ navigation }) {
   const { expenses, removeExpense } = useExpenses();
 
   const confirmDelete = (expense) => {
-    const deleteExpense = () => removeExpense(expense.id);
+    const deleteExpense = async () => {
+      try {
+        await removeExpense(expense.id);
+      } catch {
+        const message = 'No se pudo eliminar el gasto de Firestore.';
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          window.alert(message);
+        } else {
+          Alert.alert('Error', message);
+        }
+      }
+    };
 
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined' && window.confirm(`¿Eliminar "${expense.titulo}"?`)) {

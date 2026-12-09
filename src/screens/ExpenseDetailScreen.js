@@ -20,7 +20,7 @@ export default function CamposFormulario({ navigation }) {
   const [error, setError] = useState('');
   const [exito, setExito] = useState('');
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     setError('');
     setExito('');
 
@@ -41,11 +41,16 @@ export default function CamposFormulario({ navigation }) {
       return;
     }
 
-    addExpense({
-      titulo: trimmedTitulo,
-      monto: parsedMonto,
-      categoria,
-    });
+    try {
+      await addExpense({
+        titulo: trimmedTitulo,
+        monto: parsedMonto,
+        categoria,
+      });
+    } catch {
+      setError('No se pudo guardar el gasto. Revisá la conexión con Firestore.');
+      return;
+    }
 
     setNombreGasto('');
     setMonto('');
