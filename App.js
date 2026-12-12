@@ -3,6 +3,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import StackNavigator from './src/navigation/StackNavigator';
 import { ExpensesProvider, useExpenses } from './src/context/ExpensesContext';
+import OfflineBanner from './src/components/OfflineBanner';
 
 function AppContent() {
   const { isLoaded, syncError } = useExpenses();
@@ -17,6 +18,7 @@ function AppContent() {
 
   return (
     <View style={{ flex: 1 }}>
+      <OfflineBanner />
       {syncError ? (
         <View style={{ padding: 12, backgroundColor: '#fef2f2' }}>
           <Text style={{ color: '#b91c1c', textAlign: 'center' }}>
