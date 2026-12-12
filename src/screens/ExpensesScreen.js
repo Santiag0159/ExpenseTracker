@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Alert,
   FlatList,
+  Image,
   Platform,
   Pressable,
   Text,
@@ -9,6 +10,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useExpenses } from '../context/ExpensesContext';
+import { getReceiptThumbnail } from '../utils/receipts';
 
 export default function ExpensesScreen({ navigation }) {
   const { expenses, removeExpense } = useExpenses();
@@ -57,6 +59,13 @@ export default function ExpensesScreen({ navigation }) {
             accessibilityLabel={`Ver detalle de ${item.titulo}`}
             onPress={() => navigation.navigate('ExpenseDetail', { id: item.id })}
           >
+            {item.receiptUrl ? (
+              <Image
+                source={{ uri: getReceiptThumbnail(item.receiptUrl, 200) }}
+                style={styles.miniatura}
+                accessibilityLabel={`Comprobante de ${item.titulo}`}
+              />
+            ) : null}
             <Text style={styles.titulo}>{item.titulo}</Text>
             <Text style={styles.monto}>${item.monto}</Text>
           </Pressable>
@@ -87,7 +96,8 @@ const styles = StyleSheet.create({
     borderBottomColor: '#e4e4e4',
   },
   detalle: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  titulo: { fontSize: 16, fontWeight: '500' },
+  miniatura: { width: 44, height: 44, borderRadius: 6, marginRight: 12, backgroundColor: '#e4e4e4' },
+  titulo: { flex: 1, fontSize: 16, fontWeight: '500' },
   monto: { fontSize: 16, color: '#2a514b', fontWeight: 'bold' },
   botonEliminar: { marginLeft: 12, paddingVertical: 8, paddingHorizontal: 10 },
   textoEliminar: { color: '#b42318', fontWeight: '600' },

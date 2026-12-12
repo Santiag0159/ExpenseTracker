@@ -43,11 +43,18 @@ export function ExpensesProvider({ children }) {
           expensesCollection,
           (snapshot) => {
             setExpenses(
-              snapshot.docs.map((expenseDocument) => ({
-                id: expenseDocument.id,
-                ...expenseDocument.data(),
-              })),
-            );
+              snapshot.docs.map((expenseDocument) => {
+                const data = expenseDocument.data(); 
+                return{ 
+                  id: expenseDocument.id,
+                  ...data,
+                  titulo: data.titulo ?? data.description ?? '',
+                  monto: data.monto ?? data.amount ?? 0,
+                  categoria: data.categoria ?? data.category ?? '',
+                  receiptUrl: data.receiptUrl ?? null,
+                };
+              }),
+            ); 
             setSyncError('');
             setIsLoaded(true);
           },
